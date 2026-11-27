@@ -65,9 +65,11 @@ async def create_larva_reminders_from_feeding(message: discord.Message, embed_da
         if user_settings.reminder_larva.enabled or user_settings.ready_show_incubator:
             single_feed = False
             slot_description_match = re.search(r"slot\s(\d+?)`", embed_data['description'].lower())
+            larvae_fed_amount: int = 0
             if slot_description_match:
                 slot = slot_description_match.group(1)
                 single_feed = True
+                larvae_fed_amount = 1
             if 'queen' in embed_data['description'].lower():
                 larva_type = 'queen'
             elif 'soldier' in embed_data['description'].lower():
@@ -76,8 +78,7 @@ async def create_larva_reminders_from_feeding(message: discord.Message, embed_da
                 larva_type = 'worker' 
             else:
                 larva_type = 'unknown'
-            larvae_fed = embed_data['field0']['value'].split('\n')
-            larvae_fed_amount: int = 0
+            larvae_fed = embed_data['field0']['value'].split('\n')                
             for line in larvae_fed:
                 if not single_feed:
                     slot_match = re.search(r"slot\s(\d+?)\)", line.lower())
