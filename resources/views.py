@@ -363,17 +363,19 @@ class SettingsReadyListView(discord.ui.DesignerView):
             'Daily': 'ready_show_daily',
             'Energy Drink': 'ready_show_energy_drink',
             'Fusion': 'ready_show_fusion',
+            'Halloween: Afterlife': 'ready_show_hal_afterlife',
             'Hive Energy': 'ready_show_hive_energy',
             'Incubator': 'ready_show_incubator',
             'Prune': 'ready_show_prune',
             'Pruner': 'ready_show_pruner',
             'Quests': 'ready_show_quests',
             'Vote': 'ready_show_vote',
-            'Halloween: Afterlife': 'ready_show_hal_afterlife',
         }
-        toggled_settings_other = {
-            'No item brewing': 'ready_show_produce',
-            'Laboratory power': 'ready_show_lab_power',
+        toggled_activities = {
+            'Christmas: Daily tasks': 'ready_show_xmas',
+            'Christmas: Daily friend tasks': 'ready_show_xmas_friends',
+            'Laboratory: No item brewing': 'ready_show_produce',
+            'Laboratory: Power': 'ready_show_lab_power',
             'Ready to rebirth': 'ready_show_rebirth',
             'Ship location': 'ready_show_location',
         }
@@ -383,8 +385,8 @@ class SettingsReadyListView(discord.ui.DesignerView):
                                            'toggle_settings')))
         self.add_item(discord.ui.ActionRow(components.ToggleUserSettingsSelect(self, toggled_settings_cooldowns, 'Toggle cooldowns',
                                                           'toggle_cooldowns')))
-        self.add_item(discord.ui.ActionRow(components.ToggleUserSettingsSelect(self, toggled_settings_other, 'Toggle other activities',
-                                                          'toggle_other')))
+        self.add_item(discord.ui.ActionRow(components.ToggleUserSettingsSelect(self, toggled_activities, 'Toggle activities',
+                                                          'toggle_activities')))
         self.add_item(discord.ui.ActionRow(components.SwitchSettingsSelect(self, commands_settings)))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:

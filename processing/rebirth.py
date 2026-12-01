@@ -8,7 +8,8 @@ from discord import utils
 from humanfriendly import format_timespan
 
 from database import tracking, users
-from resources import emojis, exceptions, settings
+from resources import emojis, exceptions, functions, settings
+from resources.enums import ReadyPopupMode
 
 
 async def process_message(message: discord.Message, embed_data: Dict, text_displays: list, user: Optional[discord.User],
@@ -47,12 +48,13 @@ async def track_rebirth_and_show_summary(message: discord.Message, embed_data: D
             try:
                 user_settings: users.User = await users.get_user(user.id)
             except exceptions.FirstTimeUserError:
-                return
+                return add_reaction
         if not user_settings.bot_enabled: return False
         rebirth_match = re.search(r'^total rebirths: (.+?)$', rebirth_string.lower())
         rebirth = int(re.sub(r'\D', '', rebirth_match.group(1)))
 
         current_time = utils.utcnow().replace(microsecond=0)
+        embeds = []
         if user_settings.helper_rebirth_enabled:
             if user_settings.rebirth <= 10:
                 level_target = 5 + rebirth
@@ -84,9 +86,18 @@ async def track_rebirth_and_show_summary(message: discord.Message, embed_data: D
             )
             embed.add_field(name = 'Progress', value = progress, inline=False)
             embed.add_field(name = f'Rebirth {rebirth - 1:,} recap', value = last_rebirth_stats, inline=False)
-            await message.reply(embed=embed)
-            
+            embeds.append(embed)
+
         await user_settings.update(level=1, xp=0, xp_gain_average=0, xp_prune_count=0, xp_target=150, rebirth=rebirth,
                                    last_rebirth=current_time)
+        
+        if user_settings.ready_popup_mode > ReadyPopupMode.SHOW_AFTER_PRUNE:
+            ready_embed = await functions.design_embed_ready_list(user, user_settings)
+            if ready_embed:
+                embeds.append(ready_embed)
+
+        if embeds:
+            await message.reply(embeds=embeds)
+            
         add_reaction = True
     return add_reaction

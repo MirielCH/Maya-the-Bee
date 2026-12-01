@@ -409,8 +409,7 @@ async def embed_settings_helpers(bot: discord.Bot, ctx: discord.ApplicationConte
         f'{emojis.BP} **Level XP popup**: {await functions.bool_to_text(user_settings.helper_prune_enabled)}\n'
         f'{emojis.DETAIL} _Shows XP progress to next level after using {strings.SLASH_COMMANDS["prune"]}._\n'
         f'{emojis.BP} **Rebirth summary**: {await functions.bool_to_text(user_settings.helper_rebirth_enabled)}\n'
-        f'{emojis.DETAIL2} _Shows a summary of your last rebirth after rebirth._\n'
-        f'{emojis.DETAIL} _**Only works with slash {strings.SLASH_COMMANDS["rebirth"]}!**_\n'
+        f'{emojis.DETAIL} _Shows a summary of your last rebirth after rebirth._\n'
     )
     if user_settings.helper_prune_progress_bar_color == 'random':
         progress_bar_prune_color = '`Make it random!`'
@@ -501,6 +500,7 @@ async def embed_settings_ready_list(bot: discord.Bot, ctx: discord.ApplicationCo
         f'{emojis.BP} **Fusion**: {await functions.bool_to_text(user_settings.ready_show_fusion)}\n'
     )
     cooldowns_2 = (
+        f'{emojis.BP} **Halloween: Afterlife**: {await functions.bool_to_text(user_settings.ready_show_hal_afterlife)}\n'
         f'{emojis.BP} **Hive Energy**: {await functions.bool_to_text(user_settings.ready_show_hive_energy)}\n'
         f'{emojis.BP} **Incubator**: {await functions.bool_to_text(user_settings.ready_show_incubator)}\n'
         f'{emojis.BP} **Prune**: {await functions.bool_to_text(user_settings.ready_show_prune)}\n'
@@ -508,12 +508,11 @@ async def embed_settings_ready_list(bot: discord.Bot, ctx: discord.ApplicationCo
         f'{emojis.BP} **Quests**: {await functions.bool_to_text(user_settings.ready_show_quests)}\n'
         f'{emojis.BP} **Vote**: {await functions.bool_to_text(user_settings.ready_show_vote)}\n'
     )
-    event_cooldowns = (
-        f'{emojis.BP} **Halloween: Afterlife**: {await functions.bool_to_text(user_settings.ready_show_hal_afterlife)}\n'
-    )
-    other = (
-        f'{emojis.BP} **No item brewing**: {await functions.bool_to_text(user_settings.ready_show_produce)}\n'
-        f'{emojis.BP} **Laboratory power**: {await functions.bool_to_text(user_settings.ready_show_lab_power)}\n'
+    activities = (
+        f'{emojis.BP} **Christmas: Daily tasks**: {await functions.bool_to_text(user_settings.ready_show_xmas)}\n'
+        f'{emojis.BP} **Christmas: Daily friend tasks**: {await functions.bool_to_text(user_settings.ready_show_xmas_friends)}\n'
+        f'{emojis.BP} **Laboratory: No item brewing**: {await functions.bool_to_text(user_settings.ready_show_produce)}\n'
+        f'{emojis.BP} **Laboratory: Power**: {await functions.bool_to_text(user_settings.ready_show_lab_power)}\n'
         f'{emojis.BP} **Ready to rebirth**: {await functions.bool_to_text(user_settings.ready_show_rebirth)}\n'
         f'{emojis.BP} **Ship location**: {await functions.bool_to_text(user_settings.ready_show_location)}\n'
     )
@@ -524,8 +523,7 @@ async def embed_settings_ready_list(bot: discord.Bot, ctx: discord.ApplicationCo
     embed.add_field(name='Settings', value=main, inline=False)
     embed.add_field(name='Cooldowns (I)', value=cooldowns_1, inline=False)
     embed.add_field(name='Cooldowns (II)', value=cooldowns_2, inline=False)
-    embed.add_field(name='Event Cooldowns', value=event_cooldowns, inline=False)
-    embed.add_field(name='Other activities', value=other, inline=False)
+    embed.add_field(name='Activities', value=activities, inline=False)
     return embed
 
 

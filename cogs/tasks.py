@@ -121,6 +121,7 @@ class TasksCog(commands.Cog):
         self.schedule_tasks.start()
         self.consolidate_tracking_log.start()
         self.delete_old_messages_from_cache.start()
+        self.reset_xmas_counters.start()
 
     # Tasks
     @tasks.loop(seconds=0.5)
@@ -198,6 +199,17 @@ class TasksCog(commands.Cog):
             end_time = utils.utcnow().replace(microsecond=0)
             time_passed = end_time - start_time
             logs.logger.info(f'Consolidated {log_entry_count:,} log entries in {format_timespan(time_passed)}.')
+
+    @tasks.loop(seconds=60)
+    async def reset_xmas_counters(self) -> None:
+        """Task that resets hungry reindeers and uncompleted xmas quest"""
+        start_time = utils.utcnow().replace(microsecond=0)
+        if start_time.hour == 0 and start_time.minute == 0 and settings.EVENT_XMAS_START <= start_time < settings.EVENT_XMAS_END:
+            all_users = await users.get_all_users()
+            for user_settings in all_users:
+                await user_settings.update(xmas_reindeers_hungry=4, xmas_quests_uncompleted=3, xmas_friends_presents_undelivered=3,
+                                           xmas_friends_reindeers_hungry=1, xmas_friends_spare_parts_unsent=3)
+                await asyncio.sleep(0.01)
 
     @tasks.loop(minutes=10)
     async def delete_old_messages_from_cache(self) -> None:

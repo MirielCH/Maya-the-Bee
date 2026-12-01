@@ -735,7 +735,7 @@ async def design_embed_ready_list(user: discord.User, user_settings: users.User)
     current_time = utils.utcnow().replace(microsecond=0)
     commands_ready = list(strings.ACTIVITIES_READY_COMMANDS)
     if 'afterlife' in commands_ready and not settings.EVENT_HALLOWEEN_START <= utils.utcnow() < settings.EVENT_HALLOWEEN_END:
-            commands_ready.remove('afterlife')
+        commands_ready.remove('afterlife')
 
     reminders_chests = []
     quests_ready = list(strings.ACTIVITIES_QUEST)
@@ -791,7 +791,7 @@ async def design_embed_ready_list(user: discord.User, user_settings: users.User)
             else:
                 ready_list = f'{ready_list}\n{pruner_emoji} {strings.SLASH_COMMANDS["laboratory pruner"]} research'
                 
-    ready_list_laboratory = ready_list_rebirth = ready_list_incubator = ready_list_location = ready_list_chests = ''
+    ready_list_laboratory = ready_list_rebirth = ready_list_incubator = ready_list_location = ready_list_chests = ready_list_xmas = ''
     if len(reminders_chests) < 3 and user_settings.ready_show_chests:
         if user_settings.chests_slots_ready > 0:
             ready_list_chests = f'{ready_list_chests}\n{emojis.CHESTS} {user_settings.chests_slots_ready} {strings.SLASH_COMMANDS['chests']} ready to open'
@@ -824,7 +824,7 @@ async def design_embed_ready_list(user: discord.User, user_settings: users.User)
             current_power = max_power - ceil(minutes_left / 14)
         else:
             current_power = max_power
-        ready_list_laboratory = f'{ready_list_laboratory}\n{emojis.LAB_POWER} **{current_power}**/{max_power} power'
+        ready_list_laboratory = f'{ready_list_laboratory}\n{emojis.LAB_POWER} {current_power}/{max_power} power'
         
     if user_settings.rebirth <= 10:
         level_target = 5 + user_settings.rebirth
@@ -841,6 +841,20 @@ async def design_embed_ready_list(user: discord.User, user_settings: users.User)
             ready_list_location = (
                 f'{emojis.SAILBOAT} Sailing to {" ".join(word.capitalize() for word in user_settings.current_location.split())} '
                 f'(arriving {utils.format_dt(island_travel_reminder.end_time, 'R')})')
+
+    if settings.EVENT_XMAS_START <= utils.utcnow() < settings.EVENT_XMAS_END:
+        if user_settings.ready_show_xmas:
+            if user_settings.xmas_quests_uncompleted > 0:
+                ready_list_xmas = f'{emojis.XMAS_QUESTS} {user_settings.xmas_quests_uncompleted} quest(s) to complete'
+            if user_settings.xmas_reindeers_hungry > 0:
+                ready_list_xmas = f'{ready_list_xmas}\n{emojis.XMAS_STABLE} {user_settings.xmas_reindeers_hungry} reindeer(s) hungry'
+        if user_settings.ready_show_xmas_friends:
+            if user_settings.xmas_friends_spare_parts_unsent > 0:
+                ready_list_xmas = f'{ready_list_xmas}\n{emojis.XMAS_FRIEND} Friends: {user_settings.xmas_friends_spare_parts_unsent} spare part(s) to send'
+            if user_settings.xmas_friends_reindeers_hungry > 0:
+                ready_list_xmas = f'{ready_list_xmas}\n{emojis.XMAS_FRIEND} Friends: {user_settings.xmas_friends_reindeers_hungry} reindeer hungry'
+            if user_settings.xmas_friends_presents_undelivered > 0 and user_settings.xmas_sled_completed:
+                ready_list_xmas = f'{ready_list_xmas}\n{emojis.XMAS_FRIEND} Friends: {user_settings.xmas_friends_presents_undelivered} present(s) to deliver'
 
     embed = None
 
@@ -861,6 +875,8 @@ async def design_embed_ready_list(user: discord.User, user_settings: users.User)
             embed.add_field(name='Rebirth', value=ready_list_rebirth, inline=False)
         if ready_list_location:
             embed.add_field(name='Ship location', value=ready_list_location, inline=False)
+        if ready_list_xmas:
+            embed.add_field(name=f'Christmas event {emojis.XMAS_SLED}', value=ready_list_xmas.strip(), inline=False)
     else:
         embed = discord.Embed(
             color = settings.EMBED_COLOR,

@@ -68,6 +68,8 @@ class User():
     ready_show_quests: bool
     ready_show_rebirth: bool
     ready_show_vote: bool
+    ready_show_xmas: bool
+    ready_show_xmas_friends: bool
     ready_show_when_empty: bool
     rebirth: int
     reminder_boosts: UserReminder
@@ -95,6 +97,12 @@ class User():
     streak_vote: int
     tracking_enabled: bool
     user_id: int
+    xmas_friends_spare_parts_unsent: int
+    xmas_friends_reindeers_hungry: int
+    xmas_friends_presents_undelivered: int
+    xmas_quests_uncompleted: int
+    xmas_reindeers_hungry: int
+    xmas_sled_completed: bool
     xp: int
     xp_gain_average: float
     xp_prune_count: int
@@ -162,6 +170,8 @@ class User():
         self.ready_show_quests = new_settings.ready_show_quests
         self.ready_show_rebirth = new_settings.ready_show_rebirth
         self.ready_show_vote = new_settings.ready_show_vote
+        self.ready_show_xmas = new_settings.ready_show_xmas
+        self.ready_show_xmas_friends = new_settings.ready_show_xmas_friends
         self.ready_show_when_empty = new_settings.ready_show_when_empty
         self.rebirth = new_settings.rebirth
         self.reminder_boosts = new_settings.reminder_boosts
@@ -188,6 +198,12 @@ class User():
         self.research_time = new_settings.research_time
         self.streak_vote = new_settings.streak_vote
         self.tracking_enabled = new_settings.tracking_enabled
+        self.xmas_friends_presents_undelivered = new_settings.xmas_friends_presents_undelivered
+        self.xmas_friends_reindeers_hungry = new_settings.xmas_friends_reindeers_hungry
+        self.xmas_friends_spare_parts_unsent = new_settings.xmas_friends_spare_parts_unsent
+        self.xmas_quests_uncompleted = new_settings.xmas_quests_uncompleted
+        self.xmas_reindeers_hungry = new_settings.xmas_reindeers_hungry
+        self.xmas_sled_completed = new_settings.xmas_sled_completed
         self.xp = new_settings.xp
         self.xp_gain_average = new_settings.xp_gain_average
         self.xp_prune_count = new_settings.xp_prune_count
@@ -248,6 +264,8 @@ class User():
             ready_show_quests: bool
             ready_show_rebirth: bool
             ready_show_vote: bool
+            ready_show_xmas: bool
+            ready_show_xmas_friends: bool
             ready_show_when_empty: bool
             rebirth: int
             reminder_boosts_enabled: bool
@@ -293,6 +311,13 @@ class User():
             research_time: int
             streak_vote: int
             tracking_enabled: bool
+            xmas_: int
+            xmas_friends_presents_undelivered: int
+            xmas_friends_reindeers_hungry: int
+            xmas_friends_spare_parts_unsent: int
+            xmas_quests_uncompleted: int
+            xmas_reindeers_hungry: int
+            xmas_sled_completed: bool
             xp: int
             xp_gain_average: float
             xp_prune_count: int
@@ -378,6 +403,8 @@ async def _dict_to_user(record: dict, user_id: int | None = None) -> User:
             ready_show_quests = bool(record['ready_show_quests']),
             ready_show_rebirth = bool(record['ready_show_rebirth']),
             ready_show_vote = bool(record['ready_show_vote']),
+            ready_show_xmas = bool(record['ready_show_xmas']),
+            ready_show_xmas_friends = bool(record['ready_show_xmas_friends']),
             ready_show_when_empty = bool(record['ready_show_when_empty']),
             rebirth = record['rebirth'],
             reminder_boosts = UserReminder(enabled=bool(record['reminder_boosts_enabled']),
@@ -423,6 +450,12 @@ async def _dict_to_user(record: dict, user_id: int | None = None) -> User:
             research_time = record['research_time'],
             streak_vote = record['streak_vote'],
             tracking_enabled = bool(record['tracking_enabled']),
+            xmas_friends_presents_undelivered = record['xmas_friends_presents_undelivered'],
+            xmas_friends_reindeers_hungry = record['xmas_friends_reindeers_hungry'],
+            xmas_friends_spare_parts_unsent = record['xmas_friends_spare_parts_unsent'],
+            xmas_quests_uncompleted = record['xmas_quests_uncompleted'],
+            xmas_reindeers_hungry = record['xmas_reindeers_hungry'],
+            xmas_sled_completed = record['xmas_sled_completed'],
             xp = record['xp'],
             xp_gain_average = float(record['xp_gain_average']),
             xp_prune_count = record['xp_prune_count'],
@@ -440,7 +473,7 @@ async def _dict_to_user(record: dict, user_id: int | None = None) -> User:
 
 # Get data
 async def get_user(user_id: int) -> User:
-    """Gets all user settings.
+    """Gets the user settings of a specific user.
 
     Returns
     -------
@@ -470,6 +503,40 @@ async def get_user(user_id: int) -> User:
     user = await _dict_to_user(dict(record), user_id)
 
     return user
+
+
+async def get_all_users() -> list[User]:
+    """Gets the user settings of all users.
+
+    Returns
+    -------
+    list[User]
+
+    Raises
+    ------
+    sqlite3.Error if something happened within the database.
+    exceptions.FirstTimeUserError if no user was found.
+    LookupError if something goes wrong reading the dict.
+    Also logs all errors to the database.
+    """
+    table = 'users'
+    function_name = 'get_user'
+    sql = f'SELECT * FROM {table}'
+    try:
+        cur = settings.DATABASE.cursor()
+        cur.execute(sql)
+        records = cur.fetchall()
+    except sqlite3.Error as error:
+        await errors.log_error(
+            strings.INTERNAL_ERROR_SQLITE3.format(error=error, table=table, function=function_name, sql=sql)
+        )
+        raise
+    all_users = []
+    for record in records:
+        user = await _dict_to_user(dict(record))
+        all_users.append(user)
+
+    return all_users
 
 
 async def get_user_count() -> int:
@@ -563,6 +630,8 @@ async def _update_user(user: User, **kwargs) -> None:
         ready_show_quests: bool
         ready_show_rebirth: bool
         ready_show_vote: bool
+        ready_show_xmas: bool
+        ready_show_xmas_friends: bool
         ready_show_when_empty: bool
         rebirth: int
         reminder_boosts_enabled: bool
@@ -608,6 +677,12 @@ async def _update_user(user: User, **kwargs) -> None:
         research_time: int
         streak_vote: int
         tracking_enabled: bool
+        xmas_friends_presents_undelivered: int
+        xmas_friends_reindeers_hungry: int
+        xmas_friends_spare_parts_unsent: int
+        xmas_quests_uncompleted: int
+        xmas_reindeers_hungry: int
+        xmas_sled_completed: bool
         xp: int
         xp_gain_average: float
         xp_prune_count: int

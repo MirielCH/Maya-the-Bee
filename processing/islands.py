@@ -88,8 +88,14 @@ async def create_travel_reminder(message: discord.Message, embed_data: Dict, tex
             if 'for this trip' in text_display.lower() and user_settings.helper_context_enabled:
                 await message.reply(f"➜ {strings.SLASH_COMMANDS['craft']} `energy drink`")
 
-        if time_left <= timedelta(seconds=1): return add_reaction
-        if user_settings.reminder_island_travel.enabled:
+        if not time_left:
+            try:
+                reminder = await reminders.get_reminder(interaction_user.id, 'island-travel')
+                await reminder.delete()
+                if user_settings.reactions_enabled: add_reaction = True
+            except exceptions.NoDataFoundError:
+                pass
+        if user_settings.reminder_island_travel.enabled and time_left:
             user_command = await functions.get_game_command(user_settings, 'island travel')
             reminder_message = (
                 user_settings.reminder_island_travel.message

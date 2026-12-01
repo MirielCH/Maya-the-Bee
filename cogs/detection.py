@@ -11,7 +11,7 @@ from discord.ext import commands
 
 from database import users
 from processing import bonuses, calendar, easter, chests, clean, cooldowns, daily, fusion, halloween, hive, incubator, inventory
-from processing import islands, laboratory, patreon, profile, prune, quests, raid, rebirth, shop, tool, tracking, use, vote
+from processing import islands, laboratory, patreon, profile, prune, quests, raid, rebirth, shop, tool, tracking, use, vote, xmas
 from resources import exceptions, functions, logs, regex, settings
 
 seen_messages = {}  
@@ -183,6 +183,10 @@ class DetectionCog(commands.Cog):
             
         # Shop
         add_reaction = await shop.process_message(message, embed_data, text_displays, interaction_user, user_settings)
+        return_values.append(add_reaction)
+        
+        # Xmas
+        add_reaction = await xmas.process_message(message, embed_data, text_displays, interaction_user, user_settings)
         return_values.append(add_reaction)
 
         if any(return_values): await functions.add_logo_reaction(message)

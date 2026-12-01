@@ -132,3 +132,5 @@ INTERACTION_TIMEOUT = 300
 # Event settings
 EVENT_HALLOWEEN_START = datetime(2026, 10, 14, 12, 0, 0, tzinfo=timezone.utc)
 EVENT_HALLOWEEN_END = datetime(2026, 11, 15, 23, 0, 0, tzinfo=timezone.utc)
+EVENT_XMAS_START = datetime(2026, 12, 1, 13, 0, 0, tzinfo=timezone.utc)
+EVENT_XMAS_END = datetime(2027, 1, 6, 13, 0, 0, tzinfo=timezone.utc)
