@@ -1,8 +1,9 @@
 # main.py
 """Contains error handling and the help and about commands"""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from humanfriendly import format_timespan
+import os
 import psutil
 import sys
 from typing import List, Union
@@ -114,6 +115,7 @@ async def embed_help(bot: discord.Bot, ctx: discord.ApplicationContext) -> disco
         f'{emojis.BP} {await functions.get_maya_slash_command(bot, "settings messages")} : Manage reminder messages\n'
         f'{emojis.BP} {await functions.get_maya_slash_command(bot, "settings ready-list")} : Manage the ready list\n'
         f'{emojis.BP} {await functions.get_maya_slash_command(bot, "settings reminders")} : Enable/disable reminders\n'
+        f'{emojis.BP} {await functions.get_maya_slash_command(bot, "settings server")} : Manage server settings\n'
         f'{emojis.BP} {await functions.get_maya_slash_command(bot, "settings user")} : Manage user settings\n'
     )
     commands_misc = (
@@ -137,7 +139,7 @@ async def embed_help(bot: discord.Bot, ctx: discord.ApplicationContext) -> disco
     return (img_logo, embed)
 
 
-async def embed_about(bot: commands.Bot, api_latency: datetime) -> discord.Embed:
+async def embed_about(bot: discord.Bot, api_latency: timedelta) -> tuple[discord.File, discord.Embed]:
     """Bot info embed"""
     user_count = await users.get_user_count()
     all_settings = await settings_db.get_settings()
@@ -151,12 +153,20 @@ async def embed_about(bot: commands.Bot, api_latency: datetime) -> discord.Embed
     )
     creator = f'{emojis.BP} miriel.ch'
     avatar = f'{emojis.BP} [RalfDesign](https://pixabay.com/users/ralfdesign-2031934/)'
-    dev_stuff = (
-        f'{emojis.BP} Version: {settings.VERSION}\n'
-        f'{emojis.BP} Language: Python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}\n'
-        f'{emojis.BP} Library: Pycord {discord.__version__}\n'
-        f'{emojis.BP} System CPU usage: {psutil.cpu_percent()}%\n'
-        f'{emojis.BP} System RAM usage: {psutil.virtual_memory()[2]}%\n'
+    app_process: psutil.Process = psutil.Process(os.getpid())
+    navi_memory: float = app_process.memory_info().vms / (1024 ** 2)
+    system_memory = psutil.virtual_memory()
+    system_memory_total = round(system_memory[0] / (1024 ** 2))
+    system_memory_available: int = round(system_memory[1] / (1024 ** 2))
+    system_memory_used: int = system_memory_total - system_memory_available
+    creator: str = f'{emojis.BP} <@619879176316649482>'
+    dev_stuff: str = (
+        f'{emojis.BP} Version: `{settings.VERSION}`\n'
+        f'{emojis.BP} Language: Python `{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}`\n'
+        f'{emojis.BP} Library: Pycord `{discord.__version__}`\n'
+        f'{emojis.BP} Maya RAM usage: `{navi_memory:,.2f}` MB\n'
+        f'{emojis.BP} System CPU usage: `{psutil.cpu_percent():g}`%\n'
+        f'{emojis.BP} System RAM usage: `{system_memory[2]}`% (`{system_memory_used:,}` / `{system_memory_total:,}` MB)\n'
     )
     thanks_to = (
         f'{emojis.BP} [Karel Gott](https://www.youtube.com/watch?v=96tOPyuhuJs)'

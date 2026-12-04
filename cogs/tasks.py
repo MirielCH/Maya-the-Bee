@@ -204,7 +204,7 @@ class TasksCog(commands.Cog):
     async def reset_xmas_counters(self) -> None:
         """Task that resets hungry reindeers and uncompleted xmas quest"""
         start_time = utils.utcnow().replace(microsecond=0)
-        if start_time.hour == 0 and start_time.minute == 0 and settings.EVENT_XMAS_START <= start_time < settings.EVENT_XMAS_END:
+        if start_time.hour == 0 and start_time.minute == 1 and settings.EVENT_XMAS_START <= start_time < settings.EVENT_XMAS_END:
             all_users = await users.get_all_users()
             for user_settings in all_users:
                 await user_settings.update(xmas_reindeers_hungry=4, xmas_quests_uncompleted=3, xmas_friends_presents_undelivered=3,

@@ -65,6 +65,14 @@ class SettingsCog(commands.Cog):
         """Manage reminder settings"""
         await settings_cmd.command_settings_reminders(self.bot, ctx)
 
+    @commands.guild_only()
+    @cmd_settings.command()
+    async def server(self, ctx: discord.ApplicationContext) -> None:
+        """Manage server settings"""
+        if not ctx.author.guild_permissions.manage_guild:
+            raise commands.MissingPermissions(['manage_guild',])
+        await settings_cmd.command_settings_server(self.bot, ctx)
+
     @cmd_settings.command()
     async def user(self, ctx: discord.ApplicationContext) -> None:
         """Manage user settings"""

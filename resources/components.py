@@ -7,7 +7,7 @@ from typing import Dict, List, Literal, Optional
 
 import discord
 
-from database import cooldowns, reminders, users
+from database import cooldowns, guilds, reminders, users
 from resources import emojis, modals, strings, views
 from resources.enums import LabPowerReminderMode, ReadyPopupMode
 
@@ -621,6 +621,157 @@ class SetAlertNuggetThresholdSelect(discord.ui.Select):
             await interaction.message.edit(embed=embed, view=self.view)
         else:
             await interaction.response.edit_message(embed=embed, view=self.view)
+
+
+# --- Settings: Server ---
+class ManageEventPingMessagesSelect(discord.ui.Select):
+    """Select to change event ping messages"""
+    def __init__(self, view: discord.ui.View, row: Optional[int] = None):
+        options = []
+        for event in strings.EVENTS:
+            event_settings = getattr(view.guild_settings, f'event_{event.replace('-','_')}', None)
+            if event_settings is None: continue
+            options.append(discord.SelectOption(label=f'Change {event_settings.name} message',
+                                                value=f'set_{event.replace('-','_')}_message'))
+        options.append(discord.SelectOption(label='Reset all messages',
+                                            value='reset_messages'))
+        super().__init__(placeholder='Change messages', min_values=1, max_values=1, options=options, row=row,
+                         custom_id='manage_event_messages')
+
+    async def callback(self, interaction: discord.Interaction):
+        def check(m: discord.Message) -> bool:
+            return m.author == interaction.user and m.channel == interaction.channel
+
+        select_value = self.values[0]
+        if select_value == 'reset_messages':
+            confirm_view = views.ConfirmCancelView(self.view.ctx, styles=[discord.ButtonStyle.red, discord.ButtonStyle.grey])
+            confirm_interaction = await interaction.response.send_message(
+                f'**{interaction.user.display_name}**, this will reset **all** event ping messages to the default one. '
+                f'Are you sure?',
+                view=confirm_view,
+                ephemeral=True
+            )
+            confirm_view.interaction_message = confirm_interaction
+            await confirm_view.wait()
+            if confirm_view.value == 'confirm':
+                kwargs = {}
+                for event in strings.EVENTS:
+                    activity_column = f'event_{event.replace('-','_')}_message'
+                    kwargs[activity_column] = strings.DEFAULT_MESSAGES_EVENTS[event]
+                await self.view.guild_settings.update(**kwargs)
+                await interaction.edit_original_response(
+                    content=(
+                        f'Changed all event messages back to their default message.'
+                    ),
+                    view=None,
+                )
+                embed = await self.view.embed_function(self.view.bot, self.view.ctx, self.view.guild_settings)
+                await interaction.message.edit(embed=embed, view=self.view)
+                return
+            else:
+                await confirm_interaction.edit_original_response(content='Aborted', view=None)
+                return
+        else:
+            event = re.search(r'set_(\w+)_message', select_value).group(1)
+            event_settings = getattr(self.view.guild_settings, f'event_{event.replace('-','_')}', None)
+            if event_settings is None:
+                await interaction.response.send_message(strings.MSG_ERROR)
+                embed = await self.view.embed_function(self.view.bot, self.view.ctx, self.view.guild_settings)
+                await interaction.message.edit(embed=embed, view=self.view)
+                return
+            await interaction.response.send_message(
+                f'**{interaction.user.display_name}**, please send the new message for the {event_settings.name} event to this '
+                f'channel (or `abort` to abort):',
+            )
+            try:
+                answer = await self.view.bot.wait_for('message', check=check, timeout=60)
+            except asyncio.TimeoutError:
+                await interaction.edit_original_response(content=f'**{interaction.user.display_name}**, you didn\'t answer in time.')
+                return
+            new_message = answer.content
+            if new_message.lower() in ('abort','cancel','stop'):
+                await interaction.delete_original_response(delay=3)
+                followup_message = await interaction.followup.send('Aborted.')
+                await followup_message.delete(delay=3)
+                embed = await self.view.embed_function(self.view.bot, self.view.ctx, self.view.guild_settings)
+                await interaction.message.edit(embed=embed, view=self.view)
+                return
+            if len(new_message) > 800:
+                await interaction.delete_original_response(delay=5)
+                followup_message = await interaction.followup.send(
+                    'This is a command to set a new message, not to write a novel :thinking:',
+                )
+                await followup_message.delete(delay=5)
+                embed = await self.view.embed_function(self.view.bot, self.view.ctx, self.view.guild_settings)
+                await interaction.message.edit(embed=embed, view=self.view)
+                return
+            await interaction.delete_original_response(delay=3)
+            kwargs = {f'event_{event.replace('-','_')}_message': new_message}
+            await self.view.guild_settings.update(**kwargs)
+            followup_message = await interaction.followup.send('Message updated!')
+            await followup_message.delete(delay=3)
+        embed = await self.view.embed_function(self.view.bot, self.view.ctx, self.view.guild_settings)
+        if interaction.response.is_done():
+            await interaction.message.edit(embed=embed, view=self.view)
+        else:
+            await interaction.response.edit_message(embed=embed, view=self.view)
+
+
+class ToggleServerSettingsSelect(discord.ui.Select):
+    """Toggle select that shows and toggles the status of server settings."""
+    def __init__(self, view: discord.ui.View, toggled_settings: Dict[str, str], placeholder: str,
+                 custom_id: Optional[str] = 'toggle_server_settings', row: Optional[int] = None):
+        self.toggled_settings = toggled_settings
+        options = []
+        if len(toggled_settings) > 1:
+            options.append(discord.SelectOption(label='Enable all', value='enable_all', emoji=None))
+            options.append(discord.SelectOption(label='Disable all', value='disable_all', emoji=None))
+        for label, setting in toggled_settings.items():
+            setting_enabled = getattr(view.guild_settings, setting)
+            if isinstance(setting_enabled, guilds.EventPing):
+                setting_enabled = getattr(setting_enabled, 'enabled')
+            emoji = emojis.ENABLED if setting_enabled else emojis.DISABLED
+            options.append(discord.SelectOption(label=label, value=setting, emoji=emoji))
+        super().__init__(placeholder=placeholder, min_values=1, max_values=1, options=options, row=row,
+                         custom_id=custom_id)
+
+    async def callback(self, interaction: discord.Interaction):
+        select_value = self.values[0]
+        kwargs = {}
+        if select_value in ('enable_all','disable_all'):
+            enabled = True if select_value == 'enable_all' else False
+            if enabled:
+                channel_permissions = self.view.ctx.channel.permissions_for(self.view.ctx.guild.me)
+                if not channel_permissions.mention_everyone:
+                    await interaction.response.send_message(
+                        f'Enabling event pings requires Maya to have the `Mention everyone, here and all roles` '
+                        f'permission first.',
+                        ephemeral=True
+                    )
+                    return
+            for setting in self.toggled_settings.values():
+                if not setting.endswith('_enabled'):
+                    setting = f'{setting}_enabled'
+                kwargs[setting] = enabled
+        else:
+            setting_value = getattr(self.view.guild_settings, select_value)
+            if isinstance(setting_value, guilds.EventPing):
+                setting_value = getattr(setting_value, 'enabled')
+            if not select_value.endswith('_enabled'):
+                select_value = f'{select_value}_enabled'
+            kwargs[select_value] = not setting_value
+            if not setting_value == True:
+                channel_permissions = self.view.ctx.channel.permissions_for(self.view.ctx.guild.me)
+                if not channel_permissions.mention_everyone:
+                    await interaction.response.send_message(
+                        f'Enabling event pings requires Maya to have the `Mention everyone, here and all roles` '
+                        f'permission first.',
+                        ephemeral=True
+                    )
+                    return
+        await self.view.guild_settings.update(**kwargs)
+        embed = await self.view.embed_function(self.view.bot, self.view.ctx, self.view.guild_settings)
+        await interaction.response.edit_message(embed=embed, view=self.view)
 
 
 # --- Miscellaneous ---

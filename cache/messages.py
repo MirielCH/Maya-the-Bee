@@ -17,7 +17,7 @@ _MESSAGE_CACHE = {}
 
 
 async def find_message(channel_id: int, regex: Union[str, re.Pattern] = None,
-                      user: Optional[discord.User] = None, user_name: Optional[str] = None) -> discord.Message:
+                       user: Optional[discord.User] = None, user_name: Optional[str] = None) -> discord.Message | None:
     """Looks through the last 50 messages in the channel history. If a message that matches regex is found, it returns
     the message. If user and/or user_name are defined, only messages from that user are returned.
 
@@ -62,7 +62,7 @@ async def find_message(channel_id: int, regex: Union[str, re.Pattern] = None,
     return None
 
 
-async def store_message(message: discord.Message) -> discord.Message:
+async def store_message(message: discord.Message) -> None:
     """Adds a message to the message cache.
     Also keeps the maximum amount of messages stored per channel at 50."""
     channel_message_list = _MESSAGE_CACHE.get(message.channel.id, None)

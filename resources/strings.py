@@ -118,6 +118,10 @@ DEFAULT_MESSAGES = {
     'vote': '{name} Bzzt! Time to {command} for the bot!',
 }
 
+DEFAULT_MESSAGES_EVENTS = {
+    'xmas-elf': '@here Select `Help the elf down` to get some snowflakes!',
+}
+
 PLACEHOLDER_DESCRIPTIONS = {
     'name': 'Your name or mention depending on DND mode',
     'boost_emoji': 'The emoji of of the boost',
@@ -399,6 +403,10 @@ ACTIVITIES_COLUMNS = {
     'vote': 'reminder_vote',
 }
 ACTIVITIES_COLUMNS |= {activity: 'reminder_boosts' for activity in ACTIVITIES_BOOSTS}
+
+EVENTS = (
+    'xmas-elf',
+)
 
 SLASH_COMMANDS = {
     'bees': '</bees:976919525415071825>',

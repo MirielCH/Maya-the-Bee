@@ -2,12 +2,12 @@
 """Contains global interaction views"""
 
 import random
-from typing import Dict, List, Optional, Union
+from typing import Callable, Dict, List, Optional, Union
 
 import discord
 from discord.ext import commands
 
-from database import cooldowns, reminders, users
+from database import cooldowns, guilds, reminders, users
 from resources import components, functions, settings, strings
 
 
@@ -500,6 +500,52 @@ class SettingsUserView(discord.ui.DesignerView):
         self.add_item(discord.ui.ActionRow(components.SetDonorTierSelect(self, 'Change your donor tier', 'user')))
         self.add_item(discord.ui.ActionRow(components.ManageUserSettingsSelect(self)))
         self.add_item(discord.ui.ActionRow(components.SwitchSettingsSelect(self, commands_settings)))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user != self.user:
+            await interaction.response.send_message(random.choice(strings.MSG_INTERACTION_ERRORS), ephemeral=True)
+            return False
+        return True
+
+    async def on_timeout(self) -> None:
+        await functions.edit_interaction(self.interaction, view=None)
+        self.stop()
+
+
+class SettingsServerView(discord.ui.View):
+    """View with a all components to manage server settings.
+    Also needs the interaction of the response with the view, so do view.interaction = await ctx.respond('foo').
+
+    Arguments
+    ---------
+    ctx: Context.
+    bot: Bot.
+    guild_settings: Guild object with the settings of the guild/server.
+    embed_function: Function that returns the settings embed. The view expects the following arguments:
+    - bot: Bot
+    - ctx: context
+    - guild_settings: ClanGuild object with the settings of the guild/server
+
+    Returns
+    -------
+    None
+
+    """
+    def __init__(self, ctx: discord.ApplicationContext, bot: discord.Bot, guild_settings: guilds.Guild,
+                 embed_function: Callable, interaction: Optional[discord.Interaction] = None):
+        super().__init__(timeout=settings.INTERACTION_TIMEOUT)
+        self.ctx = ctx
+        self.bot = bot
+        self.value = None
+        self.embed_function = embed_function
+        self.interaction = interaction
+        self.user = ctx.author
+        self.guild_settings = guild_settings
+        toggled_events = {
+            'Christmas elf': 'event_xmas_elf',
+        }
+        self.add_item(components.ToggleServerSettingsSelect(self, toggled_events, 'Toggle event pings'))
+        self.add_item(components.ManageEventPingMessagesSelect(self))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user != self.user:

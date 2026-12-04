@@ -520,7 +520,7 @@ async def get_all_users() -> list[User]:
     Also logs all errors to the database.
     """
     table = 'users'
-    function_name = 'get_user'
+    function_name = 'get_all_users'
     sql = f'SELECT * FROM {table}'
     try:
         cur = settings.DATABASE.cursor()

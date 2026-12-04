@@ -9,9 +9,10 @@ import discord
 from discord import utils
 from discord.ext import commands
 
-from database import users
-from processing import bonuses, calendar, easter, chests, clean, cooldowns, daily, fusion, halloween, hive, incubator, inventory
-from processing import islands, laboratory, patreon, profile, prune, quests, raid, rebirth, shop, tool, tracking, use, vote, xmas
+from database import guilds, users
+from processing import bonuses, calendar, chests, clean, cooldowns, daily, easter, events, fusion, halloween, hive
+from processing import incubator, inventory, islands, laboratory, patreon, profile, prune, quests, raid, rebirth
+from processing import shop, tool, tracking, use, vote, xmas
 from resources import exceptions, functions, logs, regex, settings
 
 seen_messages = {}  
@@ -82,7 +83,13 @@ class DetectionCog(commands.Cog):
                 except exceptions.FirstTimeUserError:
                     embed_user_settings = None
             embed_data['embed_user_settings'] = embed_user_settings
+
+        guild_settings = await guilds.get_guild(message.guild.id)
         return_values = []
+
+        # Xmas
+        add_reaction = await xmas.process_message(message, embed_data, text_displays, interaction_user, user_settings)
+        return_values.append(add_reaction)
 
         # Bonuses
         add_reaction = await bonuses.process_message(message, embed_data, text_displays, interaction_user, user_settings)
@@ -95,7 +102,6 @@ class DetectionCog(commands.Cog):
          # Calendar
         add_reaction = await calendar.process_message(message, embed_data, text_displays, interaction_user, user_settings)
         return_values.append(add_reaction)
-            
 
         # Cooldowns
         add_reaction = await cooldowns.process_message(message, embed_data, text_displays, interaction_user, user_settings)
@@ -111,6 +117,10 @@ class DetectionCog(commands.Cog):
             
         # Daily
         add_reaction = await daily.process_message(message, embed_data, text_displays, interaction_user, user_settings)
+        return_values.append(add_reaction)
+
+        # Event pings
+        add_reaction = await events.process_message(self.bot, message, embed_data, text_displays, guild_settings)
         return_values.append(add_reaction)
 
         # Fusion
@@ -183,10 +193,6 @@ class DetectionCog(commands.Cog):
             
         # Shop
         add_reaction = await shop.process_message(message, embed_data, text_displays, interaction_user, user_settings)
-        return_values.append(add_reaction)
-        
-        # Xmas
-        add_reaction = await xmas.process_message(message, embed_data, text_displays, interaction_user, user_settings)
         return_values.append(add_reaction)
 
         if any(return_values): await functions.add_logo_reaction(message)

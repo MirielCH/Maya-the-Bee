@@ -8,7 +8,7 @@ from typing import List, Optional
 import discord
 from discord import utils
 
-from database import reminders, tracking, users
+from database import guilds, reminders, tracking, users
 from resources import emojis, exceptions, functions, settings, strings, views
 
 
@@ -368,6 +368,16 @@ async def command_settings_user(bot: discord.Bot, ctx: discord.ApplicationContex
     await view.wait()
 
 
+async def command_settings_server(bot: discord.Bot, ctx: discord.ApplicationContext) -> None:
+    """Server settings command"""
+    guild_settings: guilds.Guild = await guilds.get_guild(ctx.guild.id)
+    view = views.SettingsServerView(ctx, bot, guild_settings, embed_settings_server)
+    embed = await embed_settings_server(bot, ctx, guild_settings)
+    interaction = await ctx.respond(embed=embed, view=view)
+    view.interaction = interaction
+    await view.wait()
+
+
 # --- Embeds ---
 async def embed_settings_alerts(bot: discord.Bot, ctx: discord.ApplicationContext, user_settings: users.User) -> discord.Embed:
     """Alert settings embed"""
@@ -601,4 +611,23 @@ async def embed_settings_user(bot: discord.Bot, ctx: discord.ApplicationContext,
     embed.add_field(name='Main', value=bot_settings, inline=False)
     embed.add_field(name='Reminder behaviour', value=behaviour, inline=False)
     embed.add_field(name='Tracking', value=tracking, inline=False)
+    return embed
+
+
+async def embed_settings_server(bot: discord.Bot, ctx: discord.ApplicationContext,
+                                guild_settings: guilds.Guild) -> discord.Embed:
+    """Server settings embed"""
+    embed = discord.Embed(
+        color = settings.EMBED_COLOR,
+        title = f'{ctx.guild.name} server settings',
+    )
+    for event in strings.EVENTS:
+        event_settings = getattr(guild_settings, f'event_{event.replace('-','_')}', None)
+        if event_settings is None: continue
+        event_enabled = f'{emojis.ENABLED}`Enabled`' if event_settings.enabled else f'{emojis.DISABLED}`Disabled`'
+        event_field = (
+            f'{emojis.BP} **Event ping**: {event_enabled}\n'
+            f'{emojis.BP} **Message**: {event_settings.message}'
+        )
+        embed.add_field(name=f'{event_settings.name} event', value=event_field, inline=False)
     return embed
